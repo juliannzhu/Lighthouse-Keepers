@@ -125,6 +125,7 @@
         <label class="set parent-body">Hold time for a steady beam</label>
         <div class="seg" id="hold"><button data-s="2">2 s</button><button data-s="3">3 s</button><button data-s="4">4 s</button></div>
         <label class="check parent-body"><input type="checkbox" id="hc"> High-contrast colours (Storm Ink)</label>
+        <label class="check parent-body"><input type="checkbox" id="snd"> Sounds when a boat comes home</label>
         <p class="parent-caption cap" id="applyNote">Threshold and hold time change when the next tide starts, so the Keeper isn't interrupted.</p>
       </section>
     </div>
@@ -247,6 +248,7 @@ function render() {
     $('th').value = g.pending.threshold; $('thVal').textContent = g.pending.threshold;
     markHold(g.pending.holdSec);
     $('hc').checked = g.highContrast;
+    $('snd').checked = g.sound !== false;
   }
   $('applyNote').textContent = g.pending.threshold !== g.threshold || g.pending.holdSec !== g.holdSec
     ? `Now: threshold ${g.threshold}, hold ${g.holdSec} s. Your changes start with the next tide, so the Keeper isn't interrupted.`
@@ -265,6 +267,7 @@ const holdBtns = [...$('hold').children];
 function markHold(s) { holdBtns.forEach(b => b.classList.toggle('on', +b.dataset.s === s)); }
 holdBtns.forEach(b => b.onclick = () => { markHold(+b.dataset.s); send({ cmd: 'settings', holdSec: +b.dataset.s }); });
 $('hc').onchange = e => send({ cmd: 'settings', highContrast: e.target.checked });
+$('snd').onchange = e => send({ cmd: 'settings', sound: e.target.checked });
 
 // ---------- live attention graph ----------
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
