@@ -91,6 +91,7 @@ The two pages talk through the bridge (`POST /pilot/state` and `/pilot/cmd`, rel
 - The guide in the bottom-right corner speaks during a round only when the round starts and at a flare, so it stays quiet and doesn't cover the boats. During rounds the Pilot page shows the headset signal instead of a frost message.
 - In every tide, boats sail in from the right edge (one to three at a time, never none). Steer the marked boat to the dock. Boats can't pass through each other, move only in the light and stop in the dark. A steady beam reveals hidden rocks, and three steady beams make a flare. The moon crosses the sky over the three tides.
 - **N** skips to the next stage (for demos). **Esc** pauses.
+- **Settings**: the Pause panel has a Settings button (a gear). It has music and sound volume sliders, each with an On/Off button, and three switches: Strong colours (the Storm Ink palette, the same switch as the Pilot page's high-contrast setting), Calmer motion (no rain, and the whitecaps barely move), and Bigger words (the guide and the Dawn summary). The music slider does nothing until music is added. Settings are saved in the browser. **Esc** goes back from Settings to the Pause panel.
 - With no headset data, **hold Space** to raise simulated attention and **I** to test the frosty lamp.
 - The beam turns slowly toward the boat the Pilot has marked. Without this, the dock and most of the bay would never be lit.
 - The high-contrast setting (Storm Ink) replaces every stage's palette and is remembered.
