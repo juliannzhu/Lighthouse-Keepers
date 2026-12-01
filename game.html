@@ -141,6 +141,17 @@
   .st.unmet div { color: var(--ink-muted); }
 
   .pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-family: var(--font-pixel); }
+  .pause .setBtn { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 18px; margin-top: var(--space-4); }
+  /* settings (opened from the pause panel) */
+  .settings { width: 480px; text-align: left; }
+  .settings h2 { margin: 0 0 var(--space-2); text-align: center; }
+  .srow { display: grid; grid-template-columns: 190px 1fr 76px; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; border-top: 2px solid var(--border); font-size: 18px; line-height: 22px; }
+  .srow.sw { grid-template-columns: 1fr 76px; }
+  .srow small { display: block; font-family: var(--font-read); font-size: 13px; line-height: 16px; color: var(--ink-muted); }
+  .srow input[type=range] { width: 100%; accent-color: var(--accent); height: 24px; }
+  .srow .tog { font-size: 16px; padding: 4px 0; }
+  .srow .tog[aria-pressed=false] { background: var(--surface-raised); color: var(--ink-muted); }
+  .settings .back { display: block; margin: var(--space-4) auto 0; font-size: 18px; }
 
   button:focus-visible, input:focus-visible { outline: var(--space-1) solid var(--ink); outline-offset: var(--space-2); }
 </style>
@@ -168,7 +179,11 @@
     <div class="lk-panel small hidden" id="hudHint" style="max-width:360px"></div>
   </div>
   <div class="dawn lk-panel hidden" id="dawn"></div>
-  <div class="pause lk-panel hidden" id="pause"><div class="game-heading">Paused</div><div class="small">Press Esc to carry on.</div></div>
+  <div class="pause lk-panel hidden" id="pause" role="dialog" aria-label="Paused">
+    <div id="pauseMain"><div class="game-heading">Paused</div><div class="small">Press Esc to carry on.</div>
+      <button class="lk-btn secondary setBtn" id="setBtn"><span data-icon="settings"></span>Settings</button></div>
+    <div class="settings hidden" id="settings"></div>
+  </div>
 </div>
 <div id="over" class="hidden"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast lk-panel hidden" id="toast" role="status"></div>
@@ -346,7 +361,8 @@ function newNight() {
     boats: [], sel: null, rocks: [], buoys: [], channel: null, passengers: 0, boatsHome: 0,
     beam: { level: 0, aim: DEFAULT_AIM, aboveSince: null, steady: false, count: 0, flareUntil: 0, flare: 0, lowSince: 0, eff: 0, dawnMix: 0 },
     dens: 0.72, hist: [], histT: 0, tideStats: null, pending: { threshold: CFG.threshold, holdSec: CFG.holdSec },
-    highContrast: store.get('highContrast', false), sound: store.get('sound', true), lastDockT: -99, streak: 0, guide: { text: '', until: 0 }, nextSpawn: 0,
+    highContrast: store.get('highContrast', false), sound: store.get('sound', true), sfxVol: store.get('sfxVol', 0.8), music: store.get('music', true), musicVol: store.get('musicVol', 0.6),
+    calmMotion: store.get('calmMotion', false), bigText: store.get('bigText', false), settingsOpen: false, lastDockT: -99, streak: 0, guide: { text: '', until: 0 }, nextSpawn: 0,
     channelOnce: false, summaryShown: false, snap: null, transT0: 0, transDur: 1.5, sun: 0, stormAmt: 0, lastNow: null,
     layout: 1, drizzle: 0, wind: 0, curAmt: 0, crestPos: 0, moonP: 0,
     night: { steady: 0, flares: 0, rocks: 0, routes: 0, storm: 0, ruins: false, newFriends: [] },
@@ -746,7 +762,7 @@ function tone(a, freq, t, dur, vol, partials) {
 function play(notes, gap, dur, vol, partials) {
   const a = S.sound && audio(); if (!a) return;
   const t = a.currentTime + 0.02;
-  notes.forEach((f, i) => tone(a, f, t + i * gap, dur, vol, partials));
+  notes.forEach((f, i) => tone(a, f, t + i * gap, dur, vol * S.sfxVol / 0.8, partials));   // 80% is the volume the sounds were made at
 }
 const SFX = {
   chime: () => play([523.25, 659.25, 783.99], 0.13, 0.7, 0.12, [[1, 1], [4, 0.2]]),            // harbour chime: C5 E5 G5
@@ -867,15 +883,16 @@ function renderBackground(now) {
   S.wind += ((L0.wind ? 1 : 0) - S.wind) * ease(dt, 3);
   S.curAmt += ((currentOn() ? 1 : 0) - S.curAmt) * ease(dt, 2);
   S.moonP += (L0.moon - S.moonP) * ease(dt, 2);
-  S.crestPos += dt * (1.2 + 2.4 * S.wind);             // whitecaps move faster in the wind
-  const dens = S.dens, sun = S.sun, storm = S.stormAmt, rain = Math.max(storm, 0.35 * S.drizzle), wind = S.wind, cur = S.curAmt;
+  const still = S.calmMotion;                            // the "calmer motion" setting: no rain, whitecaps barely move
+  S.crestPos += dt * (1.2 + 2.4 * S.wind) * (still ? 0.2 : 1);   // whitecaps move faster in the wind
+  const dens = S.dens, sun = S.sun, storm = S.stormAmt, rain = still ? 0 : Math.max(storm, 0.35 * S.drizzle), wind = S.wind, cur = S.curAmt;
   const moonX = 70 + S.moonP * 150, moonY = HZ - 7 - Math.sin(S.moonP * Math.PI) * 30, moonShow = storm < 0.5 && sun < 0.6;
   const night = [C['sky-deep'], C.sky], stormy = [mixRGB(C['sky-deep'], C.outline, 0.5), C['sky-deep']],
     dawnSky = [mixRGB(C.sky, C['sky-deep'], 0.4), mixRGB(C.sky, C.lamp, 0.5)];
   const skyTop = mixRGB(mixRGB(night[0], stormy[0], storm), dawnSky[0], sun), skyBot = mixRGB(mixRGB(night[1], stormy[1], storm), dawnSky[1], sun);
   const seaTop = mixRGB(C.sea, C.lamp, 0.18 * sun), sunX = W * 0.72, sunR = 10, sunY = HZ + (1 - sun) * (sunR + 3);
   const starTh = Math.min(0.999, L0.starTh + 0.006 * S.drizzle + (1 - L0.starTh) * sun * 0.9);
-  const crestOff = Math.floor(S.crestPos) % 490, rainOff = Math.floor(now * 9) % 880, curOff = Math.floor(now * CFG.current.vy * 2) % 900;
+  const crestOff = Math.floor(S.crestPos) % 490, rainOff = Math.floor(now * 9) % 880, curOff = still ? 0 : Math.floor(now * CFG.current.vy * 2) % 900;
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; Larr[i] = lit(x, y); Garr[i] = lit.gl || 0;
@@ -1041,7 +1058,7 @@ function drawIcons() {
   const g = $('guideAvatar'); g.innerHTML = '';
   g.appendChild(LK.spriteCanvas(14, 21, 4, (c, p) => LK.avatar(c, 1, 1, p, {})));
   $('bubble')._h = null;
-  starIcons($('shopBtn'), 3); menuIcons($('menu'), 3);
+  starIcons($('shopBtn'), 3); menuIcons($('menu'), 3); menuIcons($('pauseMain'), 3);
   if (S && S.summaryShown) { starIcons($('dawn'), 4); menuIcons($('dawn'), 3); }
 }
 // pixel icons for the menu buttons, in the kit's colour roles (see LK.SPRITES)
@@ -1049,6 +1066,7 @@ const MENU_ICONS = {
   decorate: ['.......oo', '......oho', '.....oho.', '....oho..', '...owo...', '..orro...', '.orrro...', 'orrro....', 'ooo......'],   // a paintbrush
   logbook: ['ooooooooo', 'ohhhhhhwo', 'ohhhlhhwo', 'ohhlllhwo', 'ohhhlhhwo', 'ohhhhhhwo', 'ohhhhhhwo', 'ooooooooo'],             // a book with a star
   album: ['ooooooooo', 'owwwwwwwo', 'owwlllwwo', 'owleeelwo', 'owweeewwo', 'owwrrrwwo', 'owrrrrrwo', 'ooooooooo'],               // a sticker of a passenger
+  settings: ['...ooo...', '.o.owo.o.', '..owwwo..', 'oowwowwoo', 'owwo.owwo', 'oowwowwoo', '..owwwo..', '.o.owo.o.', '...ooo...'],  // a gear
 };
 function menuIcons(root, scale) {
   root.querySelectorAll('[data-icon]').forEach(el => {
@@ -1095,6 +1113,8 @@ function updateHUD() {
   if (g) setHTML($('bubble'), g.frost ? `<span class="frost" id="frostWrap"></span>` : escapeHTML(g.text));
   if (g && g.frost && !$('frostWrap').childElementCount) { $('frostWrap').appendChild(frostIcon()); $('frostWrap').append(g.text); }
   $('pause').classList.toggle('hidden', !S.paused);
+  if (!S.paused && S.settingsOpen) closeSettings();
+  if (!S.paused && $('pause').contains(document.activeElement)) document.activeElement.blur();   // keys go back to the game
   // the shop and the other screens show only between rounds, and before and after the night
   // (while the Dawn summary is up, its own buttons do the job)
   $('menu').classList.toggle('hidden', !screensAwake() || st === 'dawn');
@@ -1139,11 +1159,8 @@ function onPilotCmd(c) {
     // threshold and hold time wait for the next tide, so the Keeper isn't interrupted
     if (Number.isFinite(c.threshold)) S.pending.threshold = clamp(Math.round(c.threshold), 10, 90);
     if ([2, 3, 4].includes(c.holdSec)) S.pending.holdSec = c.holdSec;
-    if (typeof c.highContrast === 'boolean' && c.highContrast !== S.highContrast) {
-      S.highContrast = c.highContrast; store.set('highContrast', S.highContrast);
-      if (!['calm', 'tide', 'storm'].includes(S.stage)) applyTheme(themeFor(S.stage));   // otherwise from the next stage
-    }
-    if (typeof c.sound === 'boolean') { S.sound = c.sound; store.set('sound', S.sound); }
+    if (typeof c.highContrast === 'boolean') setSetting('highContrast', c.highContrast, !S.paused && inRound());   // mid-round: from the next stage
+    if (typeof c.sound === 'boolean') setSetting('sound', c.sound);
   }
   publish(true);
 }
@@ -1495,10 +1512,12 @@ addEventListener('keydown', e => {
     else if ((e.key === 'n' || e.key === 'N') && S.stage !== 'end') { closeOverlays(); nextStage(); }
     return;
   }
+  if (S.paused && $('pause').contains(e.target) && e.key !== 'Escape') return;   // the pause and settings panel's own buttons and sliders
   if (ARROWS.includes(e.key)) { if (inInput) return; K[e.key] = true; e.preventDefault(); return; }
   if (e.key === ' ') { if (inInput) return; IN.space = true; e.preventDefault(); return; }
-  if (e.key === 'Tab' && (S.stage === 'tide' || S.stage === 'storm')) { selectNext(e.shiftKey ? -1 : 1); e.preventDefault(); return; }
-  if (e.key === 'Escape' && (S.stage === 'calm' || S.stage === 'tide' || S.stage === 'storm')) { S.paused = !S.paused; publish(true); return; }
+  if (e.key === 'Tab' && !S.paused && (S.stage === 'tide' || S.stage === 'storm')) { selectNext(e.shiftKey ? -1 : 1); e.preventDefault(); return; }
+  if (e.key === 'Escape' && S.settingsOpen) { closeSettings(); return; }
+  if (e.key === 'Escape' && (S.stage === 'calm' || S.stage === 'tide' || S.stage === 'storm')) { S.paused = !S.paused; if (S.paused) { $('pause').classList.remove('hidden'); $('setBtn').focus(); } publish(true); return; }
   if (e.key === 'Enter' && tag !== 'BUTTON' && ['lighting', 'rest', 'end'].includes(S.stage)) { nextStage(); return; }
   if ((e.key === 'n' || e.key === 'N') && !inInput && S.stage !== 'end') { S.paused = false; nextStage(); return; }
   if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); return; }
@@ -1506,9 +1525,52 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   if (ARROWS.includes(e.key)) K[e.key] = false;
-  if (e.key === ' ') { IN.space = false; if (e.target.tagName === 'BUTTON') e.preventDefault(); }
+  if (e.key === ' ') { IN.space = false; if (e.target.tagName === 'BUTTON' && !$('pause').contains(e.target)) e.preventDefault(); }
 });
 addEventListener('blur', () => { ARROWS.forEach(k => K[k] = false); IN.space = false; });
+
+// ---------- settings (opened from the pause panel; saved in this browser) ----------
+function setSetting(key, val, later) {
+  if (S[key] === val) return;
+  S[key] = val; store.set(key, val);
+  if (key === 'highContrast' && !later) applyTheme(themeFor(S.stage));
+  if (key === 'bigText') fit();
+  if (S.settingsOpen) renderSettings();
+  publish(true);
+}
+const SETTING_ROWS = [
+  { slider: 'musicVol', on: 'music', label: 'Music', note: 'Coming soon' },
+  { slider: 'sfxVol', on: 'sound', label: 'Sounds', note: 'Chimes when boats come home' },
+  { on: 'highContrast', label: 'Strong colours', note: 'Dark, bold colours that are easier to tell apart' },
+  { on: 'calmMotion', label: 'Calmer motion', note: 'No rain, and the waves barely move' },
+  { on: 'bigText', label: 'Bigger words', note: "Makes the guide's words and the Dawn summary bigger" },
+];
+function renderSettings() {
+  const box = $('settings'), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  box.innerHTML = '<h2 class="game-heading">Settings</h2>' + SETTING_ROWS.map(r => {
+    const on = S[r.on], tog = `<button class="lk-btn tog" data-k="${r.on}" aria-pressed="${on}" aria-label="${r.label} ${on ? 'on' : 'off'}">${on ? 'On' : 'Off'}</button>`;
+    const lbl = `<span>${r.label}<small>${r.note}</small></span>`;
+    return r.slider
+      ? `<div class="srow">${lbl}<input type="range" min="0" max="100" step="10" value="${Math.round(S[r.slider] * 100)}" data-k="${r.slider}" aria-label="${r.label} volume" ${on ? '' : 'disabled'}>${tog}</div>`
+      : `<div class="srow sw">${lbl}${tog}</div>`;
+  }).join('') + '<button class="lk-btn back" data-k="back">Back</button>';
+  box.querySelectorAll('.tog').forEach(b => b.onclick = () => setSetting(b.dataset.k, !S[b.dataset.k]));
+  box.querySelectorAll('input[type=range]').forEach(i => {
+    i.oninput = () => { S[i.dataset.k] = i.value / 100; };
+    i.onchange = () => { store.set(i.dataset.k, S[i.dataset.k]); if (i.dataset.k === 'sfxVol') SFX.chime(); };   // let go of the slider to hear how loud it is
+  });
+  box.querySelector('.back').onclick = closeSettings;
+  if (had) { const el = box.querySelector(`[data-k="${had}"]`); if (el) el.focus(); }
+}
+function openSettings() {
+  S.settingsOpen = true; $('pauseMain').classList.add('hidden'); $('settings').classList.remove('hidden');
+  renderSettings(); $('settings').querySelector('button').focus(); publish(true);
+}
+function closeSettings() {
+  S.settingsOpen = false; $('settings').classList.add('hidden'); $('pauseMain').classList.remove('hidden');
+  if (S.paused) $('setBtn').focus(); publish(true);
+}
+$('setBtn').onclick = openSettings;
 
 // ---------- layout + loop ----------
 function fit() {
@@ -1518,6 +1580,8 @@ function fit() {
   // the HUD is drawn for 4x; it grows with the scene on big screens and never drops below 16px text
   const z = String(Math.max(1, s / 4));
   document.querySelectorAll('.hud, .dawn, .pause, .sheet, .toast').forEach(el => { el.style.zoom = z; });
+  if (S && S.bigText) { document.querySelectorAll('#hudBR, .dawn, .toast').forEach(el => { el.style.zoom = z * 1.25; }); $('hudHint').style.zoom = 1.25; }
+  else $('hudHint').style.zoom = '';
 }
 addEventListener('resize', fit);
 
