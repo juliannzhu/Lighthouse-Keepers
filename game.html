@@ -196,6 +196,7 @@ const CFG = {
   ferryTide: 3,
   litMin: 0.22,                          // light a boat needs to move (same as the kit's "in light")
   dockStaySec: 4,
+  streakSec: 12, streakFrom: 3,           // the 3rd boat home within 12 s of the last one is a streak
   fadeSec: 1.5, dawnFadeSec: 6,           // palette dissolve between stages; the storm-to-dawn one is slow
   sunriseSec: 3.5, dawnSummaryAfter: 10, // sunrise easing (about 3x this to finish) and when the summary appears
   // sea stars (design-system/data/economy.json); never taken away
@@ -345,7 +346,7 @@ function newNight() {
     boats: [], sel: null, rocks: [], buoys: [], channel: null, passengers: 0, boatsHome: 0,
     beam: { level: 0, aim: DEFAULT_AIM, aboveSince: null, steady: false, count: 0, flareUntil: 0, flare: 0, lowSince: 0, eff: 0, dawnMix: 0 },
     dens: 0.72, hist: [], histT: 0, tideStats: null, pending: { threshold: CFG.threshold, holdSec: CFG.holdSec },
-    highContrast: store.get('highContrast', false), guide: { text: '', until: 0 }, nextSpawn: 0,
+    highContrast: store.get('highContrast', false), sound: store.get('sound', true), lastDockT: -99, streak: 0, guide: { text: '', until: 0 }, nextSpawn: 0,
     channelOnce: false, summaryShown: false, snap: null, transT0: 0, transDur: 1.5, sun: 0, stormAmt: 0, lastNow: null,
     layout: 1, drizzle: 0, wind: 0, curAmt: 0, crestPos: 0, moonP: 0,
     night: { steady: 0, flares: 0, rocks: 0, routes: 0, storm: 0, ruins: false, newFriends: [] },
@@ -718,9 +719,39 @@ function dockBoat(b, quiet) {
   if (!quiet && S.stage !== 'dawn') { S.night.routes++; if (b.type === 'storm') S.night.storm++; }
   // the passenger's sticker fills in the Rescue Album the first time they come home
   if (b.who && !PROG.met.includes(b.who)) { PROG.met.push(b.who); S.night.newFriends.push(b.who); saveProg(); }
+  if (!quiet && S.stage !== 'dawn') {
+    S.streak = S.T - S.lastDockT <= CFG.streakSec ? S.streak + 1 : 1; S.lastDockT = S.T;
+    // big boats and streaks get the brighter sparkle; every other boat gets the harbour chime
+    SFX[b.type === 'storm' || b.type === 'ferry' || S.streak >= CFG.streakFrom ? 'sparkle' : 'chime']();
+  }
   if (!quiet && S.stage !== 'dawn') say(b.type === 'storm' ? `The storm ship is home! ${b.who} and every passenger are safe.` : `${b.who} is home!`, 4);
   autoSelect();
 }
+// ---------- sounds (made by the browser: soft tones, no audio files) ----------
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new AudioContext(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+['keydown', 'pointerdown'].forEach(ev => addEventListener(ev, () => audio(), { once: true }));   // browsers only allow sound after a key press or tap
+function tone(a, freq, t, dur, vol, partials) {
+  partials.forEach(([mult, amp]) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq * mult;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * amp, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+function play(notes, gap, dur, vol, partials) {
+  const a = S.sound && audio(); if (!a) return;
+  const t = a.currentTime + 0.02;
+  notes.forEach((f, i) => tone(a, f, t + i * gap, dur, vol, partials));
+}
+const SFX = {
+  chime: () => play([523.25, 659.25, 783.99], 0.13, 0.7, 0.12, [[1, 1], [4, 0.2]]),            // harbour chime: C5 E5 G5
+  sparkle: () => play([1046.5, 1318.5, 1568, 2093], 0.07, 0.5, 0.055, [[1, 1], [2, 0.15]]),   // sea-star sparkle: an octave up
+};
 const currentOn = () => S.stage === 'tide' && S.tide === CFG.currentTide;
 // a gentle current: lit boats drift slowly; it never bumps or pushes anything
 function drift(b, mx, my) {
@@ -1085,7 +1116,7 @@ function pilotState() {
     boatsHome: S.boatsHome, passengers: S.passengers, onWater: activeBoats().length,
     steady: S.beam.count, steadyForFlare: CFG.steadyForFlare, flare: S.beam.flare > 0.5,
     attention: r.att ?? null, poor: r.poor ?? null, headset: headsetLive(), bridgeOn: IN.bridge, simFrost: IN.simFrost,
-    threshold: CFG.threshold, holdSec: CFG.holdSec, pending: S.pending, highContrast: S.highContrast,
+    threshold: CFG.threshold, holdSec: CFG.holdSec, pending: S.pending, highContrast: S.highContrast, sound: S.sound,
     tideStats: S.tideStats, summaryShown: S.summaryShown, layout: S.layout, current: currentOn(),
     screen: UI.stack[UI.stack.length - 1] || null, seaStars: PROG.stars,
     ferry: !ferry ? (S.tide >= CFG.ferryTide ? 'home' : 'none') : ferry.state === 'hidden' ? 'hidden' : ferry.state === 'docked' ? 'home' : 'found',
@@ -1112,6 +1143,7 @@ function onPilotCmd(c) {
       S.highContrast = c.highContrast; store.set('highContrast', S.highContrast);
       if (!['calm', 'tide', 'storm'].includes(S.stage)) applyTheme(themeFor(S.stage));   // otherwise from the next stage
     }
+    if (typeof c.sound === 'boolean') { S.sound = c.sound; store.set('sound', S.sound); }
   }
   publish(true);
 }
