@@ -22,7 +22,8 @@
   .scene canvas { display: block; }
   .hud { position: absolute; font-family: var(--font-pixel); }
   .hud.lk-panel { padding: var(--space-2) var(--space-4); }
-  .tl { top: var(--space-4); left: var(--space-4); }
+  .tl { top: var(--space-4); left: var(--space-4); display: flex; align-items: stretch; gap: var(--space-2); }
+  .tl .gear { display: flex; align-items: center; justify-content: center; padding: 0 12px; }
   .tl .tidebox { padding: var(--space-2) var(--space-4); }
   .tr { top: var(--space-4); right: var(--space-4); text-align: center; }
   .bl { bottom: var(--space-4); left: var(--space-4); display: flex; align-items: center; gap: var(--space-2); }
@@ -142,16 +143,19 @@
 
   .pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-family: var(--font-pixel); }
   .pause .setBtn { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 18px; margin-top: var(--space-4); }
-  /* settings (opened from the pause panel) */
-  .settings { width: 480px; text-align: left; }
-  .settings h2 { margin: 0 0 var(--space-2); text-align: center; }
-  .srow { display: grid; grid-template-columns: 190px 1fr 76px; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; border-top: 2px solid var(--border); font-size: 18px; line-height: 22px; }
+  /* settings (the gear in the top left, or the pause panel's Settings button) */
+  .settings { width: 500px; text-align: left; z-index: 5; }
+  .settings h2 { margin: 0 0 var(--space-1); text-align: center; }
+  .srow { display: grid; grid-template-columns: 190px 1fr 76px; gap: var(--space-2); align-items: center; padding: 6px 0; border-top: 2px solid var(--border); font-size: 18px; line-height: 22px; }
   .srow.sw { grid-template-columns: 1fr 76px; }
   .srow small { display: block; font-family: var(--font-read); font-size: 13px; line-height: 16px; color: var(--ink-muted); }
   .srow input[type=range] { width: 100%; accent-color: var(--accent); height: 24px; }
   .srow .tog { font-size: 16px; padding: 4px 0; }
   .srow .tog[aria-pressed=false] { background: var(--surface-raised); color: var(--ink-muted); }
-  .settings .back { display: block; margin: var(--space-4) auto 0; font-size: 18px; }
+  .songs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .songs .lk-btn { font-size: 16px; line-height: 20px; padding: 2px 4px; }
+  .songs .lk-btn[aria-pressed=false] { background: var(--surface-raised); color: var(--ink); }
+  .settings .back { display: block; margin: var(--space-2) auto 0; font-size: 18px; }
 
   button:focus-visible, input:focus-visible { outline: var(--space-1) solid var(--ink); outline-offset: var(--space-2); }
 </style>
@@ -162,6 +166,7 @@
   <canvas id="c" class="lk-pixel-canvas" aria-label="Pixel-art harbour at night: a lighthouse shines a beam through fog to guide boats home"></canvas>
 
   <div class="hud tl" id="hudTL">
+    <button class="lk-btn secondary gear" id="gearBtn" aria-label="Settings" title="Settings"><span data-icon="settings"></span></button>
     <div class="lk-panel tidebox"><div class="tide" id="stageName">Lamp lighting</div><div class="ticks" id="ticks"><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
   </div>
   <div class="hud tr lk-panel" id="hudTR"><div class="small">Steady beams</div><div class="pips"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div></div>
@@ -182,8 +187,8 @@
   <div class="pause lk-panel hidden" id="pause" role="dialog" aria-label="Paused">
     <div id="pauseMain"><div class="game-heading">Paused</div><div class="small">Press Esc to carry on.</div>
       <button class="lk-btn secondary setBtn" id="setBtn"><span data-icon="settings"></span>Settings</button></div>
-    <div class="settings hidden" id="settings"></div>
   </div>
+  <div class="pause lk-panel settings hidden" id="settings" role="dialog" aria-label="Settings"></div>
 </div>
 <div id="over" class="hidden"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast lk-panel hidden" id="toast" role="status"></div>
@@ -361,7 +366,7 @@ function newNight() {
     boats: [], sel: null, rocks: [], buoys: [], channel: null, passengers: 0, boatsHome: 0,
     beam: { level: 0, aim: DEFAULT_AIM, aboveSince: null, steady: false, count: 0, flareUntil: 0, flare: 0, lowSince: 0, eff: 0, dawnMix: 0 },
     dens: 0.72, hist: [], histT: 0, tideStats: null, pending: { threshold: CFG.threshold, holdSec: CFG.holdSec },
-    highContrast: store.get('highContrast', false), sound: store.get('sound', true), sfxVol: store.get('sfxVol', 0.8), music: store.get('music', true), musicVol: store.get('musicVol', 0.6),
+    highContrast: store.get('highContrast', false), sound: store.get('sound', true), sfxVol: store.get('sfxVol', 0.8), music: store.get('music', true), musicVol: store.get('musicVol', 0.6), song: store.get('song', 'lullaby'),
     calmMotion: store.get('calmMotion', false), bigText: store.get('bigText', false), settingsOpen: false, lastDockT: -99, streak: 0, guide: { text: '', until: 0 }, nextSpawn: 0,
     channelOnce: false, summaryShown: false, snap: null, transT0: 0, transDur: 1.5, sun: 0, stormAmt: 0, lastNow: null,
     layout: 1, drizzle: 0, wind: 0, curAmt: 0, crestPos: 0, moonP: 0,
@@ -768,6 +773,120 @@ const SFX = {
   chime: () => play([523.25, 659.25, 783.99], 0.13, 0.7, 0.12, [[1, 1], [4, 0.2]]),            // harbour chime: C5 E5 G5
   sparkle: () => play([1046.5, 1318.5, 1568, 2093], 0.07, 0.5, 0.055, [[1, 1], [2, 0.15]]),   // sea-star sparkle: an octave up
 };
+
+// ---------- music (four pieces, made as the game runs; the Keeper picks one in Settings) ----------
+// Every piece has a calm version and a storm-ship version (a little faster, still hopeful). When the
+// Keeper's beam is focused, one soft extra layer joins and the sound brightens; when they drift it
+// fades over a few seconds. The tune itself never stops or changes, so drifting never sounds wrong.
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const MUS = { bus: null, tone: null, wet: null, waves: null, track: null, song: null, step: 0, nextT: 0 };
+function musicSetup(a) {
+  if (MUS.bus) return;
+  MUS.bus = a.createGain(); MUS.bus.gain.value = 0; MUS.bus.connect(a.destination);
+  MUS.tone = a.createBiquadFilter(); MUS.tone.type = 'lowpass'; MUS.tone.Q.value = 0.3; MUS.tone.frequency.value = 5200; MUS.tone.connect(MUS.bus);
+  const conv = a.createConvolver(), len = a.sampleRate * 2.8, ir = a.createBuffer(2, len, a.sampleRate);   // a soft room
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  conv.buffer = ir; MUS.wet = a.createGain(); MUS.wet.gain.value = 0.35; MUS.wet.connect(conv); conv.connect(MUS.tone);
+  const nb = a.createBuffer(1, a.sampleRate * 4, a.sampleRate), nd = nb.getChannelData(0);   // waves: filtered noise that swells slowly
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), lfo = a.createOscillator(), lg = a.createGain();
+  src.buffer = nb; src.loop = true; f.type = 'lowpass'; f.frequency.value = 520;
+  MUS.waves = a.createGain(); MUS.waves.gain.value = 0; lfo.frequency.value = 0.09; lg.gain.value = 0.018;
+  lfo.connect(lg); lg.connect(MUS.waves.gain); src.connect(f); f.connect(MUS.waves); MUS.waves.connect(MUS.bus); src.start(); lfo.start();
+}
+function newTrack(a) {   // each piece plays through its own gain, so switching fades the old one's long chords out
+  if (MUS.track) { const old = MUS.track.g; old.gain.setTargetAtTime(0, a.currentTime, 0.4); setTimeout(() => old.disconnect(), 3000); }
+  const g = a.createGain(), focus = a.createGain(); g.connect(MUS.tone); g.connect(MUS.wet); focus.connect(g);
+  MUS.track = { g, focus }; MUS.step = 0; MUS.nextT = a.currentTime + 0.1;
+}
+function mEnv(g, t, vol, att, dur) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+function mVoice(a, type, f, t, dur, vol, att, dest) {
+  const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; mEnv(g, t, vol, att, dur);
+  o.connect(g); g.connect(dest || MUS.track.g); o.start(t); o.stop(t + dur + 0.1); return o;
+}
+const INSTR = {
+  box: (a, m, t, v, d) => { mVoice(a, 'sine', hz(m), t, 1.3, v, 0.008, d); mVoice(a, 'sine', hz(m) * 3, t, 0.5, v * 0.12, 0.008, d); },
+  bell: (a, m, t, v, d) => { mVoice(a, 'sine', hz(m), t, 2.2, v, 0.01, d); mVoice(a, 'sine', hz(m) * 4, t, 0.8, v * 0.15, 0.01, d); },
+  pluck: (a, m, t, v, dur = 0.6) => mVoice(a, 'triangle', hz(m), t, dur, v, 0.006),
+  pad(a, ms, t, dur, v, d) {
+    ms.forEach(m => [-4, 4].forEach(c => {
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = c;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(1.6, dur * 0.4));
+      g.gain.setValueAtTime(v, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur + 1.2);
+      o.connect(g); g.connect(d || MUS.track.g); o.start(t); o.stop(t + dur + 1.3);
+    }));
+  },
+  flute(a, m, t, dur, v, d) {
+    const o = mVoice(a, 'sine', hz(m), t, dur, v, 0.4, d), l = a.createOscillator(), lg = a.createGain();
+    l.frequency.value = 4.5; lg.gain.value = hz(m) * 0.004; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur);
+  },
+  thump(a, t, v) {   // a soft, low drum with no click
+    const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.25);
+    mEnv(g, t, v, 0.015, 0.45); o.connect(g); g.connect(MUS.track.g); o.start(t); o.stop(t + 0.5);
+  },
+};
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+const Cc = [48, 55, 64, 67], Am = [45, 52, 60, 64], Ff = [41, 48, 57, 64], Gg = [43, 50, 59, 62];
+const SONGS = {
+  lullaby: { name: 'Harbour Lullaby', bpm: st => st ? 84 : 66, div: 2, waves: 1, gain: 1,
+    step(a, s, t, spb, st, I) {
+      const bar = Math.floor(s / 8) % 4, i = s % 8, ch = (st ? [Am, Ff, Cc, Gg] : [Cc, Am, Ff, Gg])[bar];
+      const mel = st
+        ? [[76, 0, 76, 74, 72, 0, 69, 0], [72, 0, 72, 74, 76, 0, 74, 0], [79, 0, 76, 0, 74, 72, 74, 0], [74, 0, 71, 0, 74, 0, 76, 0]]
+        : [[76, 0, 79, 0, 81, 79, 76, 0], [72, 0, 76, 0, 74, 72, 69, 0], [69, 0, 72, 0, 74, 0, 76, 0], [74, 0, 79, 0, 76, 74, 0, 0]];
+      if (i === 0) I.pad(a, ch, t, 8 * spb, 0.028);
+      if (mel[bar][i]) I.box(a, mel[bar][i], t, 0.085);
+      if (i === 0 || i === 4) I.bell(a, ch[ch.length - 1] + 12 + (i === 4 ? 5 : 0) - (i === 4 && bar % 2 ? 1 : 0), t, 0.035, MUS.track.focus);
+      if (st) { I.pluck(a, ch[0] - 12 + (i % 2 ? 7 : 0), t, 0.075, 0.3); if (i === 0 || i === 4) I.thump(a, t, 0.16); }
+    } },
+  pads: { name: 'Tide Pads', bpm: st => st ? 76 : 60, div: 2, waves: 1.4, gain: 1,
+    step(a, s, t, spb, st, I) {
+      const i = s % 16, ch = (st ? [[38, 50, 57, 60, 64], [46, 53, 57, 62], [41, 53, 57, 60, 65], [48, 55, 60, 64, 67]]
+        : [[48, 55, 59, 64], [45, 52, 59, 60, 64], [41, 52, 57, 60, 67], [43, 50, 57, 59, 64]])[Math.floor(s / 16) % 4];
+      const top = ch[ch.length - 1];
+      if (i === 0) { I.pad(a, ch, t, 16 * spb, 0.026); I.pad(a, [top + 12, top + 19], t, 16 * spb, 0.009, MUS.track.focus); }
+      if ((i === 6 || i === 13) && Math.random() < 0.8) I.bell(a, pickOne(ch.slice(1)) + 24, t, 0.04);
+      if (st && i % 2 === 0) I.pluck(a, ch[(i / 2) % ch.length] + 12, t, 0.05, 0.35);
+    } },
+  waltz: { name: 'Lantern Waltz', bpm: st => st ? 116 : 92, div: 2, waves: 0.6, gain: 1.8,
+    step(a, s, t, spb, st, I) {
+      const bar = Math.floor(s / 6) % 4, i = s % 6;
+      const ch = (st ? [[38, 50, 57, 62], [46, 53, 58, 62], [41, 53, 57, 60], [36, 52, 55, 60]]
+        : [[41, 53, 57, 60], [38, 50, 57, 62], [46, 53, 58, 62], [36, 52, 55, 60]])[bar];
+      const mel = (st ? [[74, 69], [74, 70], [72, 69], [72, 67]] : [[72, 69], [74, 69], [74, 70], [72, 67]])[bar];
+      if (i === 0) { I.pluck(a, ch[0], t, 0.12, 0.9); I.box(a, mel[0], t, 0.07); I.flute(a, ch[2] + 12, t, 6 * spb, 0.03, MUS.track.focus); }
+      if (i === 2 || i === 4) { I.pluck(a, ch[1] + 12, t, 0.05); I.pluck(a, ch[2] + 12, t, 0.045); I.pluck(a, ch[3] + 12, t, 0.04); }
+      if (i === 4) I.box(a, mel[1], t, 0.055);
+      if (st && i % 2) I.pluck(a, ch[3] + 12, t, 0.035, 0.25);
+    } },
+  chimes: { name: 'Wind Chimes', bpm: () => 60, div: 2, waves: 0.8, gain: 1,
+    step(a, s, t, spb, st, I) {
+      const i = s % 16, scale = st ? [74, 76, 79, 81, 84, 86] : [72, 74, 76, 79, 81, 84];
+      if (i === 0) I.pad(a, st ? [38, 45, 57] : [36, 43, 55], t, 16 * spb, 0.03);
+      if (Math.random() < 0.26) I.bell(a, pickOne(scale), t, 0.045);
+      if (Math.random() < 0.14) I.bell(a, pickOne(scale) + 12, t, 0.03, MUS.track.focus);   // the higher chimes come only when focused
+      if (st && i % 4 === 0) I.thump(a, t, 0.12);
+    } },
+};
+function musicTick() {
+  const a = AC; if (!S || !a || a.state !== 'running') return;
+  musicSetup(a);
+  const on = S.music && S.musicVol > 0, song = SONGS[S.song] || SONGS.lullaby, t = a.currentTime;
+  // focused: the beam is above the threshold. Outside rounds, or with no headset reading, it counts as focused.
+  const counting = ['lighting', 'calm', 'tide', 'storm'].includes(S.stage) && S.reading && S.reading.att != null;
+  const focused = !counting || S.beam.level >= 0.1, storm = S.stage === 'storm';
+  MUS.bus.gain.setTargetAtTime(on ? S.musicVol * song.gain * (S.paused ? 0.5 : 1) : 0, t, 0.3);
+  MUS.waves.gain.setTargetAtTime(on ? 0.03 * song.waves * (storm ? 1.5 : 1) : 0, t, 1.5);
+  if (!on) { MUS.song = null; return; }
+  if (MUS.song !== S.song) { MUS.song = S.song; newTrack(a); }
+  MUS.tone.frequency.setTargetAtTime(focused ? 5200 : 2200, t, 1.2);
+  MUS.track.focus.gain.setTargetAtTime(focused ? 1 : 0, t, 1.2);
+  const spb = 60 / song.bpm(storm) / song.div;
+  if (MUS.nextT < t) MUS.nextT = t + 0.05;   // after the tab was hidden, start fresh instead of catching up
+  while (MUS.nextT < t + 0.3) { song.step(a, MUS.step, MUS.nextT, spb, storm, INSTR); MUS.step++; MUS.nextT += spb; }
+}
+setInterval(musicTick, 60);
+
 const currentOn = () => S.stage === 'tide' && S.tide === CFG.currentTide;
 // a gentle current: lit boats drift slowly; it never bumps or pushes anything
 function drift(b, mx, my) {
@@ -1058,7 +1177,7 @@ function drawIcons() {
   const g = $('guideAvatar'); g.innerHTML = '';
   g.appendChild(LK.spriteCanvas(14, 21, 4, (c, p) => LK.avatar(c, 1, 1, p, {})));
   $('bubble')._h = null;
-  starIcons($('shopBtn'), 3); menuIcons($('menu'), 3); menuIcons($('pauseMain'), 3);
+  starIcons($('shopBtn'), 3); menuIcons($('menu'), 3); menuIcons($('pauseMain'), 3); menuIcons($('hudTL'), 3);
   if (S && S.summaryShown) { starIcons($('dawn'), 4); menuIcons($('dawn'), 3); }
 }
 // pixel icons for the menu buttons, in the kit's colour roles (see LK.SPRITES)
@@ -1112,8 +1231,10 @@ function updateHUD() {
   $('hudBR').classList.toggle('hidden', !g);
   if (g) setHTML($('bubble'), g.frost ? `<span class="frost" id="frostWrap"></span>` : escapeHTML(g.text));
   if (g && g.frost && !$('frostWrap').childElementCount) { $('frostWrap').appendChild(frostIcon()); $('frostWrap').append(g.text); }
-  $('pause').classList.toggle('hidden', !S.paused);
-  if (!S.paused && S.settingsOpen) closeSettings();
+  $('pause').classList.toggle('hidden', !S.paused || S.settingsOpen);
+  $('settings').classList.toggle('hidden', !S.settingsOpen);
+  $('gearBtn').setAttribute('aria-expanded', S.settingsOpen);
+  if (!S.paused && S.settingsOpen && inRound()) closeSettings();   // the Pilot carried on, or a new round began
   if (!S.paused && $('pause').contains(document.activeElement)) document.activeElement.blur();   // keys go back to the game
   // the shop and the other screens show only between rounds, and before and after the night
   // (while the Dawn summary is up, its own buttons do the job)
@@ -1512,7 +1633,8 @@ addEventListener('keydown', e => {
     else if ((e.key === 'n' || e.key === 'N') && S.stage !== 'end') { closeOverlays(); nextStage(); }
     return;
   }
-  if (S.paused && $('pause').contains(e.target) && e.key !== 'Escape') return;   // the pause and settings panel's own buttons and sliders
+  if (S.settingsOpen && e.key !== 'Escape') return;   // the settings panel's own buttons and sliders get the keys
+  if (S.paused && $('pause').contains(e.target) && e.key !== 'Escape') return;   // the pause panel's Settings button
   if (ARROWS.includes(e.key)) { if (inInput) return; K[e.key] = true; e.preventDefault(); return; }
   if (e.key === ' ') { if (inInput) return; IN.space = true; e.preventDefault(); return; }
   if (e.key === 'Tab' && !S.paused && (S.stage === 'tide' || S.stage === 'storm')) { selectNext(e.shiftKey ? -1 : 1); e.preventDefault(); return; }
@@ -1525,11 +1647,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   if (ARROWS.includes(e.key)) K[e.key] = false;
-  if (e.key === ' ') { IN.space = false; if (e.target.tagName === 'BUTTON' && !$('pause').contains(e.target)) e.preventDefault(); }
+  if (e.key === ' ') { IN.space = false; if (e.target.tagName === 'BUTTON' && !$('pause').contains(e.target) && !$('settings').contains(e.target)) e.preventDefault(); }
 });
 addEventListener('blur', () => { ARROWS.forEach(k => K[k] = false); IN.space = false; });
 
-// ---------- settings (opened from the pause panel; saved in this browser) ----------
+// ---------- settings (the gear in the top left, or the pause panel's button; saved in this browser) ----------
 function setSetting(key, val, later) {
   if (S[key] === val) return;
   S[key] = val; store.set(key, val);
@@ -1539,9 +1661,9 @@ function setSetting(key, val, later) {
   publish(true);
 }
 const SETTING_ROWS = [
-  { slider: 'musicVol', on: 'music', label: 'Music', note: 'Coming soon' },
-  { slider: 'sfxVol', on: 'sound', label: 'Sounds', note: 'Chimes when boats come home' },
-  { on: 'highContrast', label: 'Strong colours', note: 'Dark, bold colours that are easier to tell apart' },
+  { slider: 'musicVol', on: 'music', label: 'Music', note: 'Pick a song below', songs: true },
+  { slider: 'sfxVol', on: 'sound', label: 'Sounds', note: 'Boat chimes' },
+  { on: 'highContrast', label: 'Strong colours', note: 'Bold colours that are easy to tell apart' },
   { on: 'calmMotion', label: 'Calmer motion', note: 'No rain, and the waves barely move' },
   { on: 'bigText', label: 'Bigger words', note: "Makes the guide's words and the Dawn summary bigger" },
 ];
@@ -1550,11 +1672,14 @@ function renderSettings() {
   box.innerHTML = '<h2 class="game-heading">Settings</h2>' + SETTING_ROWS.map(r => {
     const on = S[r.on], tog = `<button class="lk-btn tog" data-k="${r.on}" aria-pressed="${on}" aria-label="${r.label} ${on ? 'on' : 'off'}">${on ? 'On' : 'Off'}</button>`;
     const lbl = `<span>${r.label}<small>${r.note}</small></span>`;
+    const songs = r.songs ? `<div class="songs" role="group" aria-label="Song">${Object.entries(SONGS).map(([k, sg]) =>
+      `<button class="lk-btn song" data-k="song-${k}" data-song="${k}" aria-pressed="${S.song === k}">${sg.name}</button>`).join('')}</div>` : '';
     return r.slider
-      ? `<div class="srow">${lbl}<input type="range" min="0" max="100" step="10" value="${Math.round(S[r.slider] * 100)}" data-k="${r.slider}" aria-label="${r.label} volume" ${on ? '' : 'disabled'}>${tog}</div>`
+      ? `<div class="srow">${lbl}<input type="range" min="0" max="100" step="10" value="${Math.round(S[r.slider] * 100)}" data-k="${r.slider}" aria-label="${r.label} volume" ${on ? '' : 'disabled'}>${tog}${songs}</div>`
       : `<div class="srow sw">${lbl}${tog}</div>`;
   }).join('') + '<button class="lk-btn back" data-k="back">Back</button>';
   box.querySelectorAll('.tog').forEach(b => b.onclick = () => setSetting(b.dataset.k, !S[b.dataset.k]));
+  box.querySelectorAll('.song').forEach(b => b.onclick = () => { setSetting('song', b.dataset.song); if (!S.music) setSetting('music', true); });
   box.querySelectorAll('input[type=range]').forEach(i => {
     i.oninput = () => { S[i.dataset.k] = i.value / 100; };
     i.onchange = () => { store.set(i.dataset.k, S[i.dataset.k]); if (i.dataset.k === 'sfxVol') SFX.chime(); };   // let go of the slider to hear how loud it is
@@ -1563,14 +1688,20 @@ function renderSettings() {
   if (had) { const el = box.querySelector(`[data-k="${had}"]`); if (el) el.focus(); }
 }
 function openSettings() {
-  S.settingsOpen = true; $('pauseMain').classList.add('hidden'); $('settings').classList.remove('hidden');
+  if (S.settingsOpen) return;
+  audio();
+  if (inRound()) S.paused = true;   // the game waits while the Keeper is in Settings
+  S.settingsOpen = true; $('pause').classList.add('hidden'); $('settings').classList.remove('hidden');
   renderSettings(); $('settings').querySelector('button').focus(); publish(true);
 }
 function closeSettings() {
-  S.settingsOpen = false; $('settings').classList.add('hidden'); $('pauseMain').classList.remove('hidden');
-  if (S.paused) $('setBtn').focus(); publish(true);
+  S.settingsOpen = false; $('settings').classList.add('hidden');
+  if (S.paused) { $('pause').classList.remove('hidden'); $('setBtn').focus(); }   // back to the pause panel; Esc carries on
+  else if ($('settings').contains(document.activeElement)) document.activeElement.blur();
+  publish(true);
 }
 $('setBtn').onclick = openSettings;
+$('gearBtn').onclick = () => S.settingsOpen ? closeSettings() : openSettings();
 
 // ---------- layout + loop ----------
 function fit() {
@@ -1579,7 +1710,7 @@ function fit() {
   cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
   // the HUD is drawn for 4x; it grows with the scene on big screens and never drops below 16px text
   const z = String(Math.max(1, s / 4));
-  document.querySelectorAll('.hud, .dawn, .pause, .sheet, .toast').forEach(el => { el.style.zoom = z; });
+  document.querySelectorAll('.hud, .dawn, .pause, .settings, .sheet, .toast').forEach(el => { el.style.zoom = z; });
   if (S && S.bigText) { document.querySelectorAll('#hudBR, .dawn, .toast').forEach(el => { el.style.zoom = z * 1.25; }); $('hudHint').style.zoom = 1.25; }
   else $('hudHint').style.zoom = '';
 }
