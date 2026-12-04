@@ -5,30 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lighthouse Keepers · Harbour Pilot</title>
 <link rel="stylesheet" href="lighthouse-keepers-handoff/design-system/tokens.css">
+<link rel="stylesheet" href="lighthouse-keepers-handoff/design-system/reference/lk-kit.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
   [hidden] { display: none !important; }
-  #start { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
-    padding: 28px clamp(20px, 4vw, 48px); overflow: hidden; color: var(--tower);
-    background-color: var(--surface);
-    background-image: linear-gradient(var(--sky) 1px, transparent 1px), linear-gradient(90deg, var(--sky) 1px, transparent 1px);
-    background-size: 72px 72px; background-position: center;
-    font-family: "Press Start 2P", var(--font-pixel); }
-  .hud { display: flex; justify-content: space-between; align-items: flex-start; }
-  .hud .k { font-size: clamp(10px, 1.5vw, 14px); color: var(--tower); letter-spacing: .04em; }
-  .hud .v { font-size: clamp(12px, 1.8vw, 18px); color: var(--lamp); margin-top: 10px; }
-  .hearts { display: flex; gap: 8px; }
-  .hearts svg { width: clamp(22px, 3vw, 32px); height: auto; fill: var(--lamp); }
-  .arcade { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-  .logo { margin: 0; font: 400 clamp(28px, 5.6vw, 64px)/1.25 "Press Start 2P", var(--font-pixel); color: var(--lamp); letter-spacing: .04em;
-    text-shadow: 0 .08em 0 var(--hull-dark), 0 .16em 0 var(--outline); }
-  .menu { margin-top: clamp(36px, 7vh, 64px); display: grid; gap: 20px; width: max-content; text-align: left;
-    font-size: clamp(12px, 1.8vw, 18px); color: var(--tower); }
-  .item { position: relative; padding-left: 1.7em; cursor: pointer; user-select: none; }
-  .item.active::before { content: ""; position: absolute; left: 0; top: 50%; margin-top: -.45em;
-    border-left: .7em solid var(--lamp); border-top: .45em solid transparent; border-bottom: .45em solid transparent; }
-  .start-hint { font-size: clamp(8px, 1.1vw, 11px); color: var(--fog-thick); letter-spacing: .04em; }
+  html, body { height: 100%; overflow: hidden; }
+  #start { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--sky-deep); }
+  #bay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .cover-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3.2vh; font-family: var(--font-pixel); }
+  .cover-title { margin: 0; background: var(--hull); color: var(--tower); text-align: center;
+    border: 4px solid var(--outline); box-shadow: 0 6px 0 var(--hull-dark); padding: 2.4vh 4vw 2.8vh;
+    font-size: clamp(28px, 4.8vw, 58px); line-height: 1.12; letter-spacing: .06em; font-weight: 600; }
+  .cover-title span { display: block; }
+  .cover-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 2.2vh 1.6vw; width: min(78vw, 680px); }
+  .cover-grid .lk-btn { width: 100%; margin: 0; font-size: clamp(14px, 1.8vw, 22px); line-height: 1.3;
+    display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .play { width: 0; height: 0; border-left: .7em solid var(--on-accent); border-top: .42em solid transparent; border-bottom: .42em solid transparent; }
+  .cover-last { margin: 0; padding: 6px 12px; background: var(--sea-deep); color: var(--tower);
+    font-family: var(--font-read); font-size: clamp(13px, 1.5vw, 16px); line-height: 22px; }
+  .cover-last b { color: var(--accent); font-family: var(--font-pixel); font-weight: 600; }
   .leave { position: fixed; z-index: 30; top: 12px; left: 16px; font: 700 15px var(--font-read);
     background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-sm);
     padding: 8px 12px; cursor: pointer; }
@@ -85,26 +82,18 @@
 </style>
 </head>
 <body>
-<main id="start" aria-label="Start screen">
-  <div class="hud">
-    <div><div class="k">HI-SCORE</div><div class="v" id="hi">000000</div></div>
-    <div class="hearts" aria-hidden="true">
-      <svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path d="M1 0h3v1H1zM5 0h3v1H5zM0 1h9v3H0zM1 4h7v1H1zM2 5h5v1H2zM3 6h3v1H3zM4 7h1v1H4z"/></svg>
-      <svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path d="M1 0h3v1H1zM5 0h3v1H5zM0 1h9v3H0zM1 4h7v1H1zM2 5h5v1H2zM3 6h3v1H3zM4 7h1v1H4z"/></svg>
-      <svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path d="M1 0h3v1H1zM5 0h3v1H5zM0 1h9v3H0zM1 4h7v1H1zM2 5h5v1H2zM3 6h3v1H3zM4 7h1v1H4z"/></svg>
-      <svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path d="M1 0h3v1H1zM5 0h3v1H5zM0 1h9v3H0zM1 4h7v1H1zM2 5h5v1H2zM3 6h3v1H3zM4 7h1v1H4z"/></svg>
-      <svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path d="M1 0h3v1H1zM5 0h3v1H5zM0 1h9v3H0zM1 4h7v1H1zM2 5h5v1H2zM3 6h3v1H3zM4 7h1v1H4z"/></svg>
+<main id="start" aria-label="Lighthouse Keepers">
+  <canvas id="bay" class="lk-pixel-canvas" width="240" height="135" aria-hidden="true"></canvas>
+  <div class="cover-ui">
+    <h1 class="cover-title"><span>LIGHTHOUSE</span><span>KEEPERS</span></h1>
+    <div class="cover-grid">
+      <button class="lk-btn" id="coverStart" type="button"><span class="play" aria-hidden="true"></span>START THE NIGHT</button>
+      <button class="lk-btn secondary" type="button">PRACTICE</button>
+      <button class="lk-btn secondary" id="coverHow" type="button">HOW TO PLAY</button>
+      <button class="lk-btn secondary" type="button">DECORATE</button>
     </div>
+    <p class="cover-last" id="coverLast" hidden></p>
   </div>
-  <div class="arcade">
-    <h1 class="logo">START GAME</h1>
-    <div class="menu" role="menu" id="menu">
-      <div class="item active" role="menuitem" tabindex="0" id="m1">1 PLAYER</div>
-      <div class="item" role="menuitem" tabindex="0" id="m2">2 PLAYER</div>
-      <div class="item" role="menuitem" tabindex="0" id="m3">GUIDE</div>
-    </div>
-  </div>
-  <p class="start-hint">↑ ↓ MOVE &nbsp; ENTER SELECT</p>
 </main>
 
 <div id="guide" hidden>
@@ -169,7 +158,7 @@
         <ul class="plain parent-body"><li>"Nice steady light!"</li><li>"Look how far the beam reaches."</li><li>"Let's take a slow breath together."</li></ul>
       </section>
 
-      <section class="card">
+      <section class="card" id="settings">
         <h2 class="parent-heading">Settings</h2>
         <label class="set parent-body" for="th">Light threshold: <span id="thVal">—</span></label>
         <input id="th" type="range" min="10" max="90" step="1" value="45">
@@ -306,6 +295,7 @@ function render() {
     ? `Now: threshold ${g.threshold}, hold ${g.holdSec} s. Your changes start with the next tide, so the Keeper isn't interrupted.`
     : 'Threshold and hold time change when the next tide starts, so the Keeper isn\'t interrupted.';
   drawGraph();
+  if (typeof paintLobby === 'function') paintLobby();
 }
 
 // ---------- controls ----------
@@ -349,49 +339,52 @@ setInterval(() => {
   $('gameText').textContent = on ? 'Game connected' : `Waiting for the game: open ${location.host}/game`;
   if (!on) { $('mainBtn').disabled = true; $('pauseBtn').disabled = true; }
   drawGraph();
+  if (typeof paintLobby === 'function') paintLobby();
 }, 1000);
 </script>
+<script src="lighthouse-keepers-handoff/design-system/reference/lk-kit.js"></script>
 <script>
-const items = [document.getElementById('m1'), document.getElementById('m2'), document.getElementById('m3')];
-let sel = 0;
-function pick(i) { sel = (i + items.length) % items.length; items.forEach((el, j) => el.classList.toggle('active', j === sel)); }
 function showStart() {
   document.getElementById('guide').hidden = true;
   document.getElementById('leave').hidden = true;
   document.getElementById('start').hidden = false;
   history.replaceState(null, '', location.pathname);
 }
-function showGuide() {
+function showGuide(hash) {
   document.getElementById('start').hidden = true;
   document.getElementById('guide').hidden = false;
   document.getElementById('leave').hidden = false;
-  scrollTo(0, 0);
-  history.replaceState(null, '', '#guide');
+  history.replaceState(null, '', hash || '#guide');
   drawGraph();
+  const settings = hash === '#settings';
+  if (settings) document.getElementById('settings').scrollIntoView();
+  else scrollTo(0, 0);
 }
-function choose() {
-  if (sel === 2) return showGuide();
-  if (sel === 0) { location.href = '/game'; return; }
-  window.open('/game', '_blank', 'noopener');
+function fitBay() {
+  const cv = document.getElementById('bay');
+  const s = Math.max(innerWidth / cv.width, innerHeight / cv.height);
+  cv.style.width = Math.ceil(cv.width * s) + 'px';
+  cv.style.height = Math.ceil(cv.height * s) + 'px';
 }
-items.forEach((el, i) => { el.onmouseenter = () => pick(i); el.onclick = () => { pick(i); choose(); }; });
+function paintBay() {
+  LK.harbour(document.getElementById('bay'), {
+    phase: 'calm', attention: 0.92, steady: true, route: false, fog: 'bands', fogDensity: 0.22,
+    boats: [{ t: 'sail', x: 0.3, y: 0.7 }, { t: 'row', x: 0.38, y: 0.74 }, { t: 'row', x: 0.62, y: 0.9 }]
+  });
+  fitBay();
+  let n = null;
+  try { const v = localStorage.getItem('lk.lastNight'); n = v == null ? null : JSON.parse(v); } catch (e) {}
+  const line = document.getElementById('coverLast');
+  if (n == null) line.hidden = true;
+  else { line.hidden = false; line.innerHTML = `Last night you brought <b>${n}</b> passenger${n === 1 ? '' : 's'} home together.`; }
+}
+document.getElementById('coverHow').onclick = () => showGuide('#guide');
+document.getElementById('coverStart').onclick = () => send({ cmd: 'next' });
 document.getElementById('leave').onclick = showStart;
-addEventListener('keydown', e => {
-  if (document.getElementById('start').hidden) {
-    if (e.key === 'Escape') showStart();
-    return;
-  }
-  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { pick(sel + 1); e.preventDefault(); }
-  else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { pick(sel - 1); e.preventDefault(); }
-  else if (e.key === 'Enter') { choose(); e.preventDefault(); }
-});
-new EventSource('/events').onmessage = ev => {
-  try {
-    const msg = JSON.parse(ev.data);
-    if (msg.type === 'game-state' && msg.state) document.getElementById('hi').textContent = String(msg.state.passengers || 0).padStart(6, '0');
-  } catch (err) {}
-};
-if (location.hash === '#guide' || location.hash === '#howto') showGuide();
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('start').hidden) showStart(); });
+addEventListener('resize', fitBay);
+LK.ready(paintBay);
+if (location.hash === '#guide' || location.hash === '#howto' || location.hash === '#settings') showGuide(location.hash === '#settings' ? '#settings' : '#guide');
 </script>
 </body>
 </html>
