@@ -142,14 +142,38 @@
   .st.unmet div { color: var(--ink-muted); }
 
   .pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-family: var(--font-pixel); }
-  .pause .setBtn { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 18px; margin-top: var(--space-4); }
-  /* settings (the gear in the top left, or the pause panel's Settings button) */
+  /* settings (the gear in the top left) */
   .settings { width: 500px; text-align: left; z-index: 5; }
   .settings h2 { margin: 0 0 var(--space-1); text-align: center; }
   .srow { display: grid; grid-template-columns: 190px 1fr 76px; gap: var(--space-2); align-items: center; padding: 6px 0; border-top: 2px solid var(--border); font-size: 18px; line-height: 22px; }
   .srow.sw { grid-template-columns: 1fr 76px; }
-  .srow small { display: block; font-family: var(--font-read); font-size: 13px; line-height: 16px; color: var(--ink-muted); }
-  .srow input[type=range] { width: 100%; accent-color: var(--accent); height: 24px; }
+  .srow small { display: block; margin-top: 2px; font-family: var(--font-pixel); font-weight: 400; font-size: 15px; line-height: 18px; color: var(--ink-muted); }
+  /* volume sliders: a notched pixel groove that fills with lamplight, a chunky square handle, notches every 10% */
+  .srow input[type=range] { --v: 0.5; --fill: var(--accent); -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+  .srow input[type=range]:disabled { --fill: var(--border); cursor: default; }
+  .srow input[type=range]::-webkit-slider-runnable-track {
+    height: 12px;
+    background: repeating-linear-gradient(to right, transparent 0 calc(10% - 2px), rgba(0, 0, 0, .28) calc(10% - 2px) 10%),
+                linear-gradient(to right, var(--fill) calc(9px + (100% - 18px) * var(--v)), var(--surface) 0);
+    box-shadow: 0 -4px 0 0 var(--outline), 0 4px 0 0 var(--outline), -4px 0 0 0 var(--outline), 4px 0 0 0 var(--outline), inset 0 4px 0 0 rgba(0, 0, 0, .3);
+  }
+  .srow input[type=range]::-moz-range-track {
+    height: 12px; background: repeating-linear-gradient(to right, transparent 0 calc(10% - 2px), rgba(0, 0, 0, .28) calc(10% - 2px) 10%), var(--surface);
+    box-shadow: 0 -4px 0 0 var(--outline), 0 4px 0 0 var(--outline), -4px 0 0 0 var(--outline), 4px 0 0 0 var(--outline), inset 0 4px 0 0 rgba(0, 0, 0, .3);
+  }
+  .srow input[type=range]::-moz-range-progress { height: 12px; background: var(--fill); box-shadow: inset 0 4px 0 0 rgba(0, 0, 0, .3); }
+  .srow input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 28px; margin-top: -8px; border: 0; border-radius: 0; background: var(--beam-core);
+    box-shadow: 0 -4px 0 0 var(--outline), 0 4px 0 0 var(--outline), -4px 0 0 0 var(--outline), 4px 0 0 0 var(--outline), inset 0 -4px 0 0 rgba(0, 0, 0, .22);
+  }
+  .srow input[type=range]::-moz-range-thumb {
+    width: 18px; height: 28px; border: 0; border-radius: 0; background: var(--beam-core);
+    box-shadow: 0 -4px 0 0 var(--outline), 0 4px 0 0 var(--outline), -4px 0 0 0 var(--outline), 4px 0 0 0 var(--outline), inset 0 -4px 0 0 rgba(0, 0, 0, .22);
+  }
+  .srow input[type=range]:not(:disabled):hover::-webkit-slider-thumb, .srow input[type=range]:not(:disabled):active::-webkit-slider-thumb { background: var(--accent); }
+  .srow input[type=range]:not(:disabled):hover::-moz-range-thumb, .srow input[type=range]:not(:disabled):active::-moz-range-thumb { background: var(--accent); }
+  .srow input[type=range]:disabled::-webkit-slider-thumb { background: var(--border); }
+  .srow input[type=range]:disabled::-moz-range-thumb { background: var(--border); }
   .srow .tog { font-size: 16px; padding: 4px 0; }
   .srow .tog[aria-pressed=false] { background: var(--surface-raised); color: var(--ink-muted); }
   .songs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
@@ -185,8 +209,7 @@
   </div>
   <div class="dawn lk-panel hidden" id="dawn"></div>
   <div class="pause lk-panel hidden" id="pause" role="dialog" aria-label="Paused">
-    <div id="pauseMain"><div class="game-heading">Paused</div><div class="small">Press Esc to carry on.</div>
-      <button class="lk-btn secondary setBtn" id="setBtn"><span data-icon="settings"></span>Settings</button></div>
+    <div id="pauseMain"><div class="game-heading">Paused</div><div class="small">Press Esc to carry on.</div></div>
   </div>
   <div class="pause lk-panel settings hidden" id="settings" role="dialog" aria-label="Settings"></div>
 </div>
@@ -1177,7 +1200,7 @@ function drawIcons() {
   const g = $('guideAvatar'); g.innerHTML = '';
   g.appendChild(LK.spriteCanvas(14, 21, 4, (c, p) => LK.avatar(c, 1, 1, p, {})));
   $('bubble')._h = null;
-  starIcons($('shopBtn'), 3); menuIcons($('menu'), 3); menuIcons($('pauseMain'), 3); menuIcons($('hudTL'), 3);
+  starIcons($('shopBtn'), 3); menuIcons($('menu'), 3); menuIcons($('hudTL'), 3);
   if (S && S.summaryShown) { starIcons($('dawn'), 4); menuIcons($('dawn'), 3); }
 }
 // pixel icons for the menu buttons, in the kit's colour roles (see LK.SPRITES)
@@ -1634,12 +1657,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (S.settingsOpen && e.key !== 'Escape') return;   // the settings panel's own buttons and sliders get the keys
-  if (S.paused && $('pause').contains(e.target) && e.key !== 'Escape') return;   // the pause panel's Settings button
   if (ARROWS.includes(e.key)) { if (inInput) return; K[e.key] = true; e.preventDefault(); return; }
   if (e.key === ' ') { if (inInput) return; IN.space = true; e.preventDefault(); return; }
   if (e.key === 'Tab' && !S.paused && (S.stage === 'tide' || S.stage === 'storm')) { selectNext(e.shiftKey ? -1 : 1); e.preventDefault(); return; }
   if (e.key === 'Escape' && S.settingsOpen) { closeSettings(); return; }
-  if (e.key === 'Escape' && (S.stage === 'calm' || S.stage === 'tide' || S.stage === 'storm')) { S.paused = !S.paused; if (S.paused) { $('pause').classList.remove('hidden'); $('setBtn').focus(); } publish(true); return; }
+  if (e.key === 'Escape' && (S.stage === 'calm' || S.stage === 'tide' || S.stage === 'storm')) { S.paused = !S.paused; if (S.paused) $('pause').classList.remove('hidden'); publish(true); return; }
   if (e.key === 'Enter' && tag !== 'BUTTON' && ['lighting', 'rest', 'end'].includes(S.stage)) { nextStage(); return; }
   if ((e.key === 'n' || e.key === 'N') && !inInput && S.stage !== 'end') { S.paused = false; nextStage(); return; }
   if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); return; }
@@ -1651,7 +1673,7 @@ addEventListener('keyup', e => {
 });
 addEventListener('blur', () => { ARROWS.forEach(k => K[k] = false); IN.space = false; });
 
-// ---------- settings (the gear in the top left, or the pause panel's button; saved in this browser) ----------
+// ---------- settings (the gear in the top left; saved in this browser) ----------
 function setSetting(key, val, later) {
   if (S[key] === val) return;
   S[key] = val; store.set(key, val);
@@ -1681,7 +1703,8 @@ function renderSettings() {
   box.querySelectorAll('.tog').forEach(b => b.onclick = () => setSetting(b.dataset.k, !S[b.dataset.k]));
   box.querySelectorAll('.song').forEach(b => b.onclick = () => { setSetting('song', b.dataset.song); if (!S.music) setSetting('music', true); });
   box.querySelectorAll('input[type=range]').forEach(i => {
-    i.oninput = () => { S[i.dataset.k] = i.value / 100; };
+    i.style.setProperty('--v', i.value / 100);   // how far the groove fills
+    i.oninput = () => { S[i.dataset.k] = i.value / 100; i.style.setProperty('--v', i.value / 100); };
     i.onchange = () => { store.set(i.dataset.k, S[i.dataset.k]); if (i.dataset.k === 'sfxVol') SFX.chime(); };   // let go of the slider to hear how loud it is
   });
   box.querySelector('.back').onclick = closeSettings;
@@ -1696,11 +1719,10 @@ function openSettings() {
 }
 function closeSettings() {
   S.settingsOpen = false; $('settings').classList.add('hidden');
-  if (S.paused) { $('pause').classList.remove('hidden'); $('setBtn').focus(); }   // back to the pause panel; Esc carries on
-  else if ($('settings').contains(document.activeElement)) document.activeElement.blur();
+  if (S.paused) $('pause').classList.remove('hidden');   // back to the pause panel; Esc carries on
+  if ($('settings').contains(document.activeElement)) document.activeElement.blur();
   publish(true);
 }
-$('setBtn').onclick = openSettings;
 $('gearBtn').onclick = () => S.settingsOpen ? closeSettings() : openSettings();
 
 // ---------- layout + loop ----------
