@@ -5,8 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lighthouse Keepers · Harbour Pilot</title>
 <link rel="stylesheet" href="lighthouse-keepers-handoff/design-system/tokens.css">
+<link rel="stylesheet" href="lighthouse-keepers-handoff/design-system/reference/lk-kit.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; }
+  #start { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--sky-deep); }
+  #bay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .cover-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3.2vh; font-family: var(--font-pixel); }
+  .cover-title { margin: 0; background: var(--hull); color: var(--tower); text-align: center;
+    border: 4px solid var(--outline); box-shadow: 0 6px 0 var(--hull-dark); padding: 2.4vh 4vw 2.8vh;
+    font-size: clamp(28px, 4.8vw, 58px); line-height: 1.12; letter-spacing: .06em; font-weight: 600; }
+  .cover-title span { display: block; }
+  .cover-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 2.2vh 1.6vw; width: min(78vw, 680px); }
+  .cover-grid .lk-btn { width: 100%; margin: 0; font-size: clamp(14px, 1.8vw, 22px); line-height: 1.3;
+    display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .play { width: 0; height: 0; border-left: .7em solid var(--on-accent); border-top: .42em solid transparent; border-bottom: .42em solid transparent; }
+  .cover-last { margin: 0; padding: 6px 12px; background: var(--sea-deep); color: var(--tower);
+    font-family: var(--font-read); font-size: clamp(13px, 1.5vw, 16px); line-height: 22px; }
+  .cover-last b { color: var(--accent); font-family: var(--font-pixel); font-weight: 600; }
+  .leave { position: fixed; z-index: 30; top: 12px; left: 16px; font: 700 15px var(--font-read);
+    background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 12px; cursor: pointer; }
+  #guide { padding-top: 52px; }
+</style>
 <style>
   /* The parent's screen: plain, readable, not pixel art (design system: parent-* styles on surface-raised cards). */
   html, body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-read); }
@@ -58,6 +82,22 @@
 </style>
 </head>
 <body>
+<main id="start" aria-label="Lighthouse Keepers">
+  <canvas id="bay" class="lk-pixel-canvas" width="240" height="135" aria-hidden="true"></canvas>
+  <div class="cover-ui">
+    <h1 class="cover-title"><span>LIGHTHOUSE</span><span>KEEPERS</span></h1>
+    <div class="cover-grid">
+      <button class="lk-btn" id="coverStart" type="button"><span class="play" aria-hidden="true"></span>START THE NIGHT</button>
+      <button class="lk-btn secondary" type="button">PRACTICE</button>
+      <button class="lk-btn secondary" id="coverHow" type="button">HOW TO PLAY</button>
+      <button class="lk-btn secondary" type="button">DECORATE</button>
+    </div>
+    <p class="cover-last" id="coverLast" hidden></p>
+  </div>
+</main>
+
+<div id="guide" hidden>
+
 <div class="wrap">
   <header>
     <h1 class="parent-heading">Harbour Pilot</h1>
@@ -88,7 +128,8 @@
       </section>
 
       <section class="card" id="setupCard">
-        <h2 class="parent-heading">Before the night</h2>
+        <h2 class="parent-heading">How to play</h2>
+        <h3 class="parent-body">Before the night</h3>
         <ol class="parent-body">
           <li>Open the game on the screen the Keeper will watch, and press <kbd>F</kbd> there for full screen.</li>
           <li>Turn the headset on and help the Keeper sit comfortably.</li>
@@ -117,7 +158,7 @@
         <ul class="plain parent-body"><li>"Nice steady light!"</li><li>"Look how far the beam reaches."</li><li>"Let's take a slow breath together."</li></ul>
       </section>
 
-      <section class="card">
+      <section class="card" id="settings">
         <h2 class="parent-heading">Settings</h2>
         <label class="set parent-body" for="th">Light threshold: <span id="thVal">—</span></label>
         <input id="th" type="range" min="10" max="90" step="1" value="45">
@@ -132,6 +173,8 @@
   </div>
 </div>
 
+</div>
+<button class="leave" id="leave" type="button" hidden>← Menu</button>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -234,8 +277,6 @@ function render() {
     $('restTitle').textContent = `How tide ${g.tide} went`;
     $('restText').textContent = `${ts.boats} boat${ts.boats === 1 ? '' : 's'} home this tide. ${ts.steady} steady beam${ts.steady === 1 ? '' : 's'}. Above the threshold ${pct}% of the time. ${hint}`;
   }
-  $('setupCard').classList.toggle('hidden', st !== 'lighting');
-
   // signal
   const p = g.poor;
   const [bars, word] = !g.headset ? [4, 'simulator (no headset)'] : p == null ? [0, 'no data'] : p === 0 ? [4, 'good']
@@ -254,6 +295,7 @@ function render() {
     ? `Now: threshold ${g.threshold}, hold ${g.holdSec} s. Your changes start with the next tide, so the Keeper isn't interrupted.`
     : 'Threshold and hold time change when the next tide starts, so the Keeper isn\'t interrupted.';
   drawGraph();
+  if (typeof paintLobby === 'function') paintLobby();
 }
 
 // ---------- controls ----------
@@ -297,7 +339,52 @@ setInterval(() => {
   $('gameText').textContent = on ? 'Game connected' : `Waiting for the game: open ${location.host}/game`;
   if (!on) { $('mainBtn').disabled = true; $('pauseBtn').disabled = true; }
   drawGraph();
+  if (typeof paintLobby === 'function') paintLobby();
 }, 1000);
+</script>
+<script src="lighthouse-keepers-handoff/design-system/reference/lk-kit.js"></script>
+<script>
+function showStart() {
+  document.getElementById('guide').hidden = true;
+  document.getElementById('leave').hidden = true;
+  document.getElementById('start').hidden = false;
+  history.replaceState(null, '', location.pathname);
+}
+function showGuide(hash) {
+  document.getElementById('start').hidden = true;
+  document.getElementById('guide').hidden = false;
+  document.getElementById('leave').hidden = false;
+  history.replaceState(null, '', hash || '#guide');
+  drawGraph();
+  const settings = hash === '#settings';
+  if (settings) document.getElementById('settings').scrollIntoView();
+  else scrollTo(0, 0);
+}
+function fitBay() {
+  const cv = document.getElementById('bay');
+  const s = Math.max(innerWidth / cv.width, innerHeight / cv.height);
+  cv.style.width = Math.ceil(cv.width * s) + 'px';
+  cv.style.height = Math.ceil(cv.height * s) + 'px';
+}
+function paintBay() {
+  LK.harbour(document.getElementById('bay'), {
+    phase: 'calm', attention: 0.92, steady: true, route: false, fog: 'bands', fogDensity: 0.22,
+    boats: [{ t: 'sail', x: 0.3, y: 0.7 }, { t: 'row', x: 0.38, y: 0.74 }, { t: 'row', x: 0.62, y: 0.9 }]
+  });
+  fitBay();
+  let n = null;
+  try { const v = localStorage.getItem('lk.lastNight'); n = v == null ? null : JSON.parse(v); } catch (e) {}
+  const line = document.getElementById('coverLast');
+  if (n == null) line.hidden = true;
+  else { line.hidden = false; line.innerHTML = `Last night you brought <b>${n}</b> passenger${n === 1 ? '' : 's'} home together.`; }
+}
+document.getElementById('coverHow').onclick = () => showGuide('#guide');
+document.getElementById('coverStart').onclick = () => send({ cmd: 'next' });
+document.getElementById('leave').onclick = showStart;
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('start').hidden) showStart(); });
+addEventListener('resize', fitBay);
+LK.ready(paintBay);
+if (location.hash === '#guide' || location.hash === '#howto' || location.hash === '#settings') showGuide(location.hash === '#settings' ? '#settings' : '#guide');
 </script>
 </body>
 </html>
